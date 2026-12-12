@@ -85,7 +85,7 @@ module tb_fsm_handshake;
 
     // Timeout watchdog
     initial begin
-        #50000;
+        #100000;
         $display("ERROR: Simulation timeout watchdog expired at time %0t", $time);
         $display("TEST FAILED");
         $finish;
@@ -155,7 +155,7 @@ module tb_fsm_handshake;
                         cnt_v   = 0;
                     end
                     G_RUN: begin
-                        if (cnt_v == (param_n - 2))
+                        if (cnt_v == (param_n - 1))
                             state_v = G_DONE;
                         cnt_v = cnt_v + 1;
                     end
@@ -310,7 +310,14 @@ module tb_fsm_handshake;
         if (seq_match_count !== (prev_matches + 3))
             report_err($sformatf("seq_detect overlapping count mismatch: expected +3, got +%0d", seq_match_count - prev_matches));
 
-        // 2e. Mid-sequence synchronous reset while in S101 (drive 101, reset, then 1)
+        // 2e. Alternating prefix stream from spec: 10101011 -> 1 match
+        drive_seq_stream(3, 3'b000);
+        prev_matches = seq_match_count;
+        drive_seq_stream(8, 8'b10101011);
+        if (seq_match_count !== (prev_matches + 1))
+            report_err("seq_detect mismatch on 8'b10101011");
+
+        // 2f. Mid-sequence synchronous reset while in S101 (drive 101, reset, then 1)
         drive_seq_stream(3, 3'b101);
         step_cycle(1'b0, 1'b0, 1'b1, 1'b0, 1'b1); // synchronous reset
         prev_matches = seq_match_count;
@@ -319,16 +326,16 @@ module tb_fsm_handshake;
             report_err("seq_detect matched after mid-sequence reset");
 
         // 3. handshake_fsm directed tests
-        // 3a. Single transaction with N=8 (1 LOAD + 7 RUN + 1 DONE = 9 cycles to return IDLE),
+        // 3a. Single transaction with N=8 (1 LOAD + 8 RUN + 1 DONE = 10 cycles to return IDLE),
         //     pulsing start mid-operation to verify non-retriggerability
-        run_hsk_transaction(9, 1'b1);
+        run_hsk_transaction(10, 1'b1);
 
         // 3b. Immediate back-to-back transaction (starts right when ready=1; catches BUG_5)
-        run_hsk_transaction(9, 1'b0);
+        run_hsk_transaction(10, 1'b0);
 
         // 3c. Transaction with 1-cycle idle gap
         step_cycle(1'b1, 1'b0, 1'b1, 1'b0, 1'b1);
-        run_hsk_transaction(9, 1'b0);
+        run_hsk_transaction(10, 1'b0);
 
         // 3d. Mid-operation synchronous reset during RUN (after 4 cycles), then full recovery transaction
         step_cycle(1'b1, 1'b0, 1'b1, 1'b1, 1'b1); // IDLE->LOAD
@@ -336,10 +343,10 @@ module tb_fsm_handshake;
         step_cycle(1'b1, 1'b0, 1'b1, 1'b0, 1'b1); // RUN
         step_cycle(1'b1, 1'b0, 1'b0, 1'b0, 1'b1); // assert rst_n=0 mid-RUN
         step_cycle(1'b1, 1'b0, 1'b1, 1'b0, 1'b1); // verify IDLE
-        run_hsk_transaction(9, 1'b0);
+        run_hsk_transaction(10, 1'b0);
 
-        // 4. Randomized stress test (fixed seed, 300 cycles)
-        for (rand_i = 0; rand_i < 300; rand_i = rand_i + 1) begin
+        // 4. Randomized stress test (fixed seed, 5000 cycles per spec)
+        for (rand_i = 0; rand_i < 5000; rand_i = rand_i + 1) begin
             logic r_seq_rst_n;
             logic r_seq_din;
             logic r_hsk_rst_n;
