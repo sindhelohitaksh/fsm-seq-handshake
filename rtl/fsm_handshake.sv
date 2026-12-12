@@ -71,9 +71,9 @@ case (State)
     IDLE : Next_State = start ? LOAD : IDLE;
     LOAD : Next_State = RUN;
 `ifdef BUG_4
-    RUN  : Next_State = (counter==(N-1)) ? DONE : RUN;
-`else
     RUN  : Next_State = (counter==(N-2)) ? DONE : RUN;
+`else
+    RUN  : Next_State = (counter==(N-1)) ? DONE : RUN;
 `endif
     DONE : Next_State = IDLE;
     default: Next_State = IDLE;
