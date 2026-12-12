@@ -14,9 +14,17 @@ begin : STATES
 Next_State = IDLE;
 case(State)
 IDLE : Next_State =  (din==PATTERN[3]) ? S1 : IDLE;
+`ifdef BUG_2
+S1   : Next_State =  (din==PATTERN[2]) ? S10 : IDLE;
+`else
 S1   : Next_State =  (din==PATTERN[2]) ? S10 : S1;
+`endif
 S10  : Next_State =  (din==PATTERN[1]) ? S101 : IDLE;
+`ifdef BUG_1
+S101 : Next_State =  (din==PATTERN[0]) ? IDLE : S10;
+`else
 S101 : Next_State =  (din==PATTERN[0]) ? S1 : S10;
+`endif
 default : Next_State = IDLE;
 endcase
 end
@@ -33,7 +41,11 @@ begin
     end
 end
 
+`ifdef BUG_3
+assign match =  (State == S101);
+`else
 assign match =  (State == S101) && (din == PATTERN[0]);
+`endif
 
 
 endmodule
@@ -58,7 +70,11 @@ Next_State = IDLE;
 case (State)
     IDLE : Next_State = start ? LOAD : IDLE;
     LOAD : Next_State = RUN;
+`ifdef BUG_4
+    RUN  : Next_State = (counter==(N-1)) ? DONE : RUN;
+`else
     RUN  : Next_State = (counter==(N-2)) ? DONE : RUN;
+`endif
     DONE : Next_State = IDLE;
     default: Next_State = IDLE;
 endcase
@@ -77,7 +93,9 @@ begin
        State <= Next_State;
        if(State == LOAD)
        begin
+`ifndef BUG_5
        counter <= {$clog2(N){1'b0}};
+`endif
        end
        else if(State == RUN)
        begin
