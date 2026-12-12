@@ -68,7 +68,7 @@
   <!-- Module 2: handshake_fsm -->
   <rect x="510" y="74" width="446" height="372" rx="10" fill="#1e293b" stroke="#334155" stroke-width="2"/>
   <text x="528" y="100" fill="#38bdf8" font-size="15" font-weight="bold">module handshake_fsm #(N = 8)</text>
-  <text x="528" y="118" fill="#94a3b8" font-size="11">Parameterized N-cycle busy handshake controller (N &gt;= 2)</text>
+  <text x="528" y="118" fill="#94a3b8" font-size="11">Parameterized N-cycle RUN handshake controller (N &gt;= 2)</text>
 
   <!-- Inputs / Outputs for handshake_fsm -->
   <rect x="528" y="136" width="118" height="106" rx="6" fill="#0f172a" stroke="#475569"/>
@@ -119,9 +119,9 @@
   <line x1="710" y1="325" x2="742" y2="325" stroke="#f59e0b" stroke-width="1.5" marker-end="url(#arrow-amber)"/>
   <text x="716" y="317" fill="#cbd5e1" font-size="10">1c</text>
   <line x1="810" y1="325" x2="852" y2="325" stroke="#f59e0b" stroke-width="1.5" marker-end="url(#arrow-amber)"/>
-  <text x="812" y="317" fill="#cbd5e1" font-size="10">cnt==N-2</text>
+  <text x="812" y="317" fill="#cbd5e1" font-size="10">cnt==N-1</text>
 
-  <text x="540" y="370" fill="#94a3b8" font-size="11">IDLE: ready=1 | LOAD (1 cyc) + RUN (N-1 cyc): busy=1</text>
+  <text x="540" y="370" fill="#94a3b8" font-size="11">IDLE: ready=1 | LOAD (1 cyc) + RUN (N cyc): busy=1</text>
   <text x="540" y="390" fill="#94a3b8" font-size="11">DONE (1 cyc): done=1 -&gt; unconditionally returns to IDLE</text>
   <text x="540" y="410" fill="#94a3b8" font-size="11">Sync reset (!rst_n): State &lt;= IDLE, counter &lt;= 0</text>
 </svg>
