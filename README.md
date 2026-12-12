@@ -4,7 +4,7 @@
 
 SystemVerilog Mealy sequence detector and parameterized ready/busy/done handshake FSM with self-checking testbench.
 
-**Status:** Done — verified in Icarus Verilog 13.0 (`389` simulated cycles, `0` errors, `5/5` mutation bugs caught).
+**Status:** Done — verified in Icarus Verilog 13.0 (`5104` simulated cycles, `0` errors, `5/5` mutation bugs caught).
 
 ---
 
@@ -12,8 +12,8 @@ SystemVerilog Mealy sequence detector and parameterized ready/busy/done handshak
 
 - Two independent, synchronous-reset SystemVerilog modules in [rtl/fsm_handshake.sv](rtl/fsm_handshake.sv):
   - `seq_detect`: Overlapping 4-bit Mealy sequence detector (default `PATTERN = 4'b1011`).
-  - `handshake_fsm`: Parameterized `N`-cycle `ready`/`busy`/`done` controller (`IDLE -> LOAD -> RUN -> DONE -> IDLE`).
-- Self-checking SystemVerilog testbench ([tb/tb_fsm_handshake.sv](tb/tb_fsm_handshake.sv)) with cycle-accurate golden reference models, timeout watchdog, directed corner cases, and 300-cycle fixed-seed random stimulus.
+  - `handshake_fsm`: Parameterized `N`-cycle `RUN` handshake controller (`IDLE -> LOAD -> RUN -> DONE -> IDLE`).
+- Self-checking SystemVerilog testbench ([tb/tb_fsm_handshake.sv](tb/tb_fsm_handshake.sv)) with cycle-accurate golden reference models, timeout watchdog, directed corner cases, and 5000-cycle fixed-seed random stimulus.
 - Mutation verification (`make mutate`) covering 5 injected RTL defects (`BUG_1`..`BUG_5`).
 
 ## Block Diagram
@@ -32,7 +32,7 @@ SystemVerilog Mealy sequence detector and parameterized ready/busy/done handshak
 
 | Parameter | Type / Width | Default | Description |
 |---|---|---|---|
-| `N` | integer | `8` | Total `busy` clock cycles per transaction (`1` in `LOAD` + `N-1` in `RUN`); requires `N >= 2` |
+| `N` | integer | `8` | Number of clock cycles spent in `RUN` (`1` `LOAD` + `N` `RUN` = `N+1` `busy` cycles); requires `N >= 2` |
 
 ## Ports
 
@@ -68,9 +68,9 @@ SystemVerilog Mealy sequence detector and parameterized ready/busy/done handshak
 - **Handshake Timing (`handshake_fsm`):**
   - **Latency:** From `start = 1` sampled at a rising clock edge in `IDLE`:
     - `1` clock cycle in `LOAD` (`busy = 1`, `counter` cleared to `0` at the `LOAD -> RUN` clock edge)
-    - `N - 1` clock cycles in `RUN` (`busy = 1`, `counter` increments `0` to `N - 2`) — total `N` `busy` cycles
+    - `N` clock cycles in `RUN` (`busy = 1`, `counter` increments `0` to `N - 1`) — total `N + 1` `busy` cycles
     - `1` clock cycle in `DONE` (`done = 1`)
-    - Unconditionally returns to `IDLE` (`ready = 1`) on the following clock edge (`N + 1` cycles after leaving `IDLE`).
+    - Unconditionally returns to `IDLE` (`ready = 1`) on the following clock edge (`N + 2` cycles after leaving `IDLE`).
   - **Edge cases:** `start` asserted during `LOAD`, `RUN`, or `DONE` is ignored; immediate back-to-back transactions are supported as soon as `ready` returns high (`IDLE`); `{ready, busy, done}` is strictly one-hot.
 
 ## Quick Start
@@ -90,12 +90,12 @@ On Windows, run from Git Bash or MSYS2 UCRT64 (or PowerShell with `make`, `iveri
 ## Test Results
 
 - **`make test`** (`iverilog -g2012 -Wall`):
-  - `Simulation completed: 389 cycles, 21 seq matches, 0 errors.`
+  - `Simulation completed: 5104 cycles, 300 seq matches, 0 errors.`
   - `TEST PASSED`
 - **`make mutate`**:
   - `BUG_1`..`BUG_5` all detected (`TEST FAILED`, exit code 1 per mutant; `All 5 mutants caught successfully!`).
 - **`make lint`** (Verilator 5.054 with `-Wall -Wno-DECLFILENAME -Wno-MULTITOP -Wno-fatal`):
-  - Exits 0; reports 1 width-expansion warning (`WIDTHEXPAND` on `counter == (N-2)`).
+  - Exits 0; reports 1 width-expansion warning (`WIDTHEXPAND` on `counter == (N-1)`).
 
 See [docs/test_plan.md](docs/test_plan.md) for the full verification matrix and [docs/README.md](docs/README.md) for documentation files.
 
@@ -106,12 +106,12 @@ See [docs/test_plan.md](docs/test_plan.md) for the full verification matrix and 
 ## Known Limitations
 
 - `seq_detect` exposes `PATTERN` as a 4-bit parameter, but the fallback transitions in `S1`, `S10`, and `S101` are hardcoded for the overlapping prefix structure of `4'b1011`; overriding `PATTERN` to other values will not compute general KMP fallback states.
-- `handshake_fsm` requires `N >= 2` (`N < 2` causes `$clog2(N) - 1` bit-range underflow and negative `N - 2`).
+- `handshake_fsm` requires `N >= 2` (`N < 2` causes `$clog2(N) - 1` bit-range underflow and negative `N - 1` comparison issues when `N == 0`).
 - Synthesis area/timing numbers and code-coverage metrics are not measured here (`TODO`: add target FPGA/ASIC synthesis and coverage reports if needed).
 
 ## Hardest Bug
 
-`TODO`: Document the most interesting bug encountered during design or bring-up.
+In `handshake_fsm`, the spec calls for `RUN` to last `N` cycles (`8` by default). Because `counter` starts at `0` on entering `RUN` and `Next_State` only latches on the next clock edge, checking `counter == (N - 2)` actually exits after `N - 1` cycles (`0..6`, or `7` cycles) instead of `N`. Changing the check to `counter == (N - 1)` fixed `RUN` to `N` cycles (`0..7`).
 
 ## License
 
