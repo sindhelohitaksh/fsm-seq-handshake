@@ -13,7 +13,7 @@ All checks run automatically via `make test` using [tb/tb_fsm_handshake.sv](../t
 | 5 | `seq_detect` | Overlapping matches (`10'b1011011011`) and alternating prefix (`8'b10101011`) detected accurately | Directed + Golden model | Section 2d & 2e |
 | 6 | `seq_detect` | Mid-sequence `rst_n=0` while in `S101` aborts partial match on next cycle | Directed | Section 2f: `101` -> reset -> `1` |
 | 7 | `handshake_fsm` (`N=8,5,2`) | Exact latency: `1` `LOAD` + `N` `RUN` (`N+1` `busy` cycles) + `1` `DONE` (`done=1`) -> `IDLE` | Directed + Golden model | Section 3a (`N=8`, `N=5`, `N=2` checked in parallel) |
-| 8 | `handshake_fsm` | `start` asserted during `LOAD`, `RUN`, or `DONE` is ignored (non-retriggerable) | Directed + Golden model | Section 3a: `run_hsk_transaction(9, 1'b1)` |
+| 8 | `handshake_fsm` | `start` asserted during `LOAD`, `RUN`, or `DONE` is ignored (non-retriggerable) | Directed + Golden model | Section 3a: `run_hsk_transaction(10, 1'b1)` |
 | 9 | `handshake_fsm` | Immediate back-to-back transactions re-zero `counter` in `LOAD` | Directed + Golden model | Section 3b & 3c |
 | 10 | `handshake_fsm` | Mid-operation synchronous `rst_n=0` during `RUN` resets to `IDLE` and clears `counter` | Directed + Golden model | Section 3d |
 | 11 | `handshake_fsm` | Outputs `{ready, busy, done}` remain strictly one-hot every active cycle | Cycle assertion | `check_hsk_instance` on every cycle |
