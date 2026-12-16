@@ -2,7 +2,41 @@
 
 [![RTL Simulation & Mutation Tests](https://github.com/sindhelohitaksh/fsm-seq-handshake/actions/workflows/test.yml/badge.svg)](https://github.com/sindhelohitaksh/fsm-seq-handshake/actions/workflows/test.yml)
 
-SystemVerilog Mealy sequence detector and parameterized ready/busy/done handshake FSM with self-checking testbench.
+Overlapping 4-bit Mealy sequence detector and parameterized `N`-cycle `ready`/`busy`/`done` handshake FSM, proven against cycle-accurate golden models over 5,104 directed and random cycles plus 5/5 caught RTL mutations.
+
+**Verified 2026-12-16 (`make test` & `make mutate`):**
+
+```text
+$ make test
+Simulation completed: 5104 cycles, 300 seq matches, 0 errors.
+TEST PASSED
+tb/tb_fsm_handshake.sv:374: $finish called at 51045000 (1ps)
+
+$ make mutate
+=== Testing mutant: BUG_1 ===
+Simulation completed: 5104 cycles, 300 seq matches, 34 errors.
+TEST FAILED
+OK: Mutant BUG_1 caught (TEST FAILED).
+=== Testing mutant: BUG_2 ===
+Simulation completed: 5104 cycles, 300 seq matches, 85 errors.
+TEST FAILED
+OK: Mutant BUG_2 caught (TEST FAILED).
+=== Testing mutant: BUG_3 ===
+Simulation completed: 5104 cycles, 300 seq matches, 286 errors.
+TEST FAILED
+OK: Mutant BUG_3 caught (TEST FAILED).
+=== Testing mutant: BUG_4 ===
+Simulation completed: 5104 cycles, 300 seq matches, 6603 errors.
+TEST FAILED
+OK: Mutant BUG_4 caught (TEST FAILED).
+=== Testing mutant: BUG_5 ===
+Simulation completed: 5104 cycles, 300 seq matches, 1858 errors.
+TEST FAILED
+OK: Mutant BUG_5 caught (TEST FAILED).
+All 5 mutants caught successfully!
+```
+
+**Limits:** Synchronous active-low reset only (no async reset or clock enable), `seq_detect` fallback transitions are hardcoded for `4'b1011`, and `handshake_fsm` requires `N >= 2`.
 
 **Status:** Done — verified in Icarus Verilog 13.0 (`5104` simulated cycles, `0` errors, `5/5` mutation bugs caught).
 
